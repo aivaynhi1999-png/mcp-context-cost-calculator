@@ -1,0 +1,10 @@
+{
+  "name": "mcp-context-cost-calculator",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Free client-side calculator: what MCP tool definitions cost in tokens, context window and USD per turn/session/month. $0 static hosting.",
+  "scripts": {
+    "build": "node scripts/build.js",
+    "test": "node tests/test_core.js && node tests/test_build.js && node tests/test_dom.js"
+  }
+}

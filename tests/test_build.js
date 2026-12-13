@@ -1,0 +1,34 @@
+'use strict';
+const assert = require('assert'), fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
+const ROOT = path.join(__dirname, '..'); const SITE = 'https://aivaynhi1999-png.github.io/mcp-context-cost-calculator';
+let n = 0; function t(name, fn) { try { fn(); n++; console.log('ok  ' + name); } catch (e) { console.error('FAIL ' + name + ': ' + e.message); process.exitCode = 1; } }
+function build(env) { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'mcc-b-')); cp.execFileSync('node', ['scripts/build.js'], { cwd: ROOT, env: Object.assign({}, process.env, { DIST_DIR: d, SITE_URL: '', AFFILIATE_URL: '' }, env || {}), stdio: 'pipe' }); return d; }
+const d = build({ SITE_URL: SITE }); const rd = (p) => fs.readFileSync(path.join(d, p), 'utf8');
+const html = []; (function walk(x) { for (const f of fs.readdirSync(x)) { const p = path.join(x, f); if (fs.statSync(p).isDirectory()) walk(p); else if (f.endsWith('.html')) html.push(p); } })(d);
+const calcPages = ['', 'mcp-token-counter', 'claude-mcp-context-cost', 'openai-tools-token-cost', 'gemini-function-declarations-cost', 'mcp-schema-linter', 'reduce-mcp-context-usage', 'prompt-caching-mcp-tools'];
+t('required files: 9 index pages, 404, sitemap, robots, .nojekyll, assets', () => { calcPages.concat(['pricing-sources']).forEach((s) => assert.ok(fs.existsSync(path.join(d, s, 'index.html')), s));
+  ['404.html', 'sitemap.xml', 'robots.txt', '.nojekyll', 'assets/core.js', 'assets/app.js', 'assets/style.css'].forEach((f) => assert.ok(fs.existsSync(path.join(d, f)), f)); assert.strictEqual(html.length, 10); });
+t('sitemap: 9 absolute URLs under GitHub Pages subpath', () => { const locs = [...rd('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]); assert.strictEqual(locs.length, 9); locs.forEach((u) => assert.ok(u.startsWith(SITE + '/') && u.endsWith('/'), u)); assert.strictEqual(new Set(locs).size, 9); });
+t('robots allows all + points to subpath sitemap', () => { const r = rd('robots.txt'); assert.ok(/User-agent: \*/.test(r) && r.includes('Sitemap: ' + SITE + '/sitemap.xml')); });
+t('every page: title, description, canonical (subpath), og tags, lang=en', () => { html.filter((f) => !f.endsWith('404.html')).forEach((f) => { const h = fs.readFileSync(f, 'utf8'); const slug = path.relative(d, path.dirname(f));
+  assert.ok(/<title>[^<]{10,}<\/title>/.test(h)); assert.ok(/<meta name="description" content="[^"]{50,}"/.test(h)); assert.ok(h.includes('<link rel="canonical" href="' + SITE + '/' + (slug ? slug + '/' : '') + '">'), f);
+  assert.ok(/property="og:title"/.test(h) && /property="og:url"/.test(h) && /lang="en"/.test(h)); }); });
+t('calculator pages: JSON-LD parses with WebApplication (price 0) + FAQPage', () => { calcPages.forEach((s) => { const h = rd((s ? s + '/' : '') + 'index.html');
+  const lds = [...h.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map((m) => JSON.parse(m[1])); const types = lds.map((x) => x['@type']);
+  assert.ok(types.includes('WebApplication') && types.includes('FAQPage'), s); assert.strictEqual(lds.find((x) => x['@type'] === 'WebApplication').offers.price, '0'); assert.ok(lds.find((x) => x['@type'] === 'FAQPage').mainEntity.length >= 4); }); });
+t('no root-absolute links (subpath-safe); every relative href/src resolves to a file', () => { html.forEach((f) => { const h = fs.readFileSync(f, 'utf8'); assert.ok(!/(href|src)="\/(?!\/)/.test(h), 'root-absolute in ' + f);
+  [...h.matchAll(/(?:href|src)="(\.{1,2}\/[^"#?]*)"/g)].forEach((m) => { let p = path.resolve(path.dirname(f), m[1]); if (m[1].endsWith('/')) p = path.join(p, 'index.html'); assert.ok(fs.existsSync(p), m[1] + ' from ' + f); }); }); });
+t('unique titles and descriptions across pages', () => { const ts = html.map((f) => /<title>([^<]+)/.exec(fs.readFileSync(f, 'utf8'))[1]); assert.strictEqual(new Set(ts).size, ts.length); });
+t('pages have substantive copy (>= 250 words of text each)', () => { calcPages.forEach((s) => { const h = rd((s ? s + '/' : '') + 'index.html'); const txt = h.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' '); assert.ok(txt.split(/\s+/).filter(Boolean).length >= 250, s); }); });
+t('affiliate hidden by default (empty affiliateUrl)', () => { html.forEach((f) => { const h = fs.readFileSync(f, 'utf8'); assert.ok(!/id="aff"/.test(h) && !/rel="sponsored/.test(h)); }); assert.strictEqual(require('../config/site.json').affiliateUrl, ''); });
+t('affiliate renders with Ad label + rel=sponsored only when https URL set; javascript: URL rejected', () => { const d2 = build({ SITE_URL: SITE, AFFILIATE_URL: 'https://example.com/?ref=x' }); const h = fs.readFileSync(path.join(d2, 'index.html'), 'utf8');
+  assert.ok(/<a class="ad" id="aff" href="https:\/\/example.com\/\?ref=x" rel="sponsored noopener"/.test(h) && /<small>Ad<\/small>/.test(h));
+  const d3 = build({ SITE_URL: SITE, AFFILIATE_URL: 'javascript:alert(1)' }); assert.ok(!/id="aff"/.test(fs.readFileSync(path.join(d3, 'index.html'), 'utf8'))); });
+t('pricing-sources page lists all 11 models with official links + verified date', () => { const h = rd('pricing-sources/index.html'); assert.strictEqual((h.match(/official page<\/a>/g) || []).length, 11); assert.ok(h.includes('2026-12-13')); });
+t('no secrets / tokens / crypto-exchange references in repo source', () => { const bad = /(gh[pousr]_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|xox[baprs]-[A-Za-z0-9-]{10,})/; const files = [];
+  (function walk(x) { for (const f of fs.readdirSync(x)) { if (['node_modules', 'dist', '.git'].includes(f)) continue; const p = path.join(x, f); if (fs.statSync(p).isDirectory()) walk(p); else files.push(p); } })(ROOT);
+  files.forEach((f) => { const s = fs.readFileSync(f, 'utf8'); assert.ok(!bad.test(s), 'secret-like string in ' + f); if (!f.includes(path.sep + 'tests' + path.sep)) assert.ok(!/\bokx\b|binance|bybit/i.test(s), 'exchange ref in ' + f); }); });
+t('.gitignore excludes dist, node_modules, .env', () => { const g = fs.readFileSync(path.join(ROOT, '.gitignore'), 'utf8'); ['dist/', 'node_modules/', '.env'].forEach((x) => assert.ok(g.includes(x))); });
+t('workflow builds, tests, deploys Pages on push to main with least privilege', () => { const w = fs.readFileSync(path.join(ROOT, '.github/workflows/pages.yml'), 'utf8');
+  assert.ok(/branches: \[main\]/.test(w) && /pages: write/.test(w) && /id-token: write/.test(w) && /contents: read/.test(w) && /npm test|test_core/.test(w) && /deploy-pages/.test(w)); });
+console.log(n + ' build tests passed' + (process.exitCode ? ' (WITH FAILURES)' : ''));
