@@ -9,18 +9,26 @@ const AFF_LABEL = process.env.AFFILIATE_LABEL || cfg.affiliateLabel || 'Recommen
 const DIST = process.env.DIST_DIR || path.join(ROOT, 'dist');
 const NAME = 'MCP Context Cost Calculator';
 // Own digital products (Gumroad) + bio link hub. URLs are verified live and validated here; no affiliate/exchange links.
-const GUM_RE = /^https:\/\/aivaynhi\.gumroad\.com\/l\/[a-z0-9]+$/;
+const GUM_RE = /^https:\/\/aivaynhi\.gumroad\.com\/l\/[a-z0-9-]+$/;
 const PRODUCTS = (cfg.products || []).filter((p) => p && GUM_RE.test(p.url));
+// Primary contextual CTA: MCP Ship-Safe Kit (own Gumroad product #5). Standard UTM: utm_source=mcp-context-cost-calculator.
+const KIT = cfg.featuredProduct && GUM_RE.test(cfg.featuredProduct.url || '') ? cfg.featuredProduct : null;
+const kitUtm = (content) => KIT.url + '?utm_source=mcp-context-cost-calculator&utm_medium=cta&utm_campaign=mcp-ship-safe-kit&utm_content=' + content;
+function kitFeature(slug) {
+  if (!KIT) return '';
+  return '<a class="kit-feature" id="kit-cta" href="' + esc(kitUtm('footer_' + (slug || 'home'))) + '" rel="noopener" target="_blank" data-product="' + esc(KIT.id) + '"><span class="badge">Recommended for MCP builders</span><b>' + esc(KIT.name) + '</b><span class="price">' + esc(KIT.price) + '</span><span>' + esc(KIT.pitch) + '</span><span class="go">Get the kit on Gumroad &rarr;</span></a>';
+}
 const HUB = /^https:\/\/[^\s"'<>]+\/$/.test(cfg.hubUrl || '') ? cfg.hubUrl : '';
 const utm = (u, campaign) => u + '?utm_source=mcp_calc&utm_medium=cta&utm_campaign=' + campaign;
 function productsHtml(slug) {
   if (!PRODUCTS.length) return '';
   const camp = 'footer_' + (slug || 'home');
-  return '<section class="card prods" id="gumroad-cta"><h2>Ready-made AI kits from the maker of this tool</h2><p class="note">Our own digital products on Gumroad - instant download, no subscription.</p><div class="pgrid">' +
+  return '<section class="card prods" id="gumroad-cta"><h2>Ready-made AI kits from the maker of this tool</h2><p class="note">Our own digital products on Gumroad - instant download, no subscription.</p>' + kitFeature(slug) + '<div class="pgrid">' +
     PRODUCTS.map((p) => '<a class="prod" href="' + esc(utm(p.url, camp)) + '" rel="noopener" target="_blank" data-product="' + esc(p.id) + '"><b>' + esc(p.name) + '</b><span class="price">' + esc(p.price) + '</span><span>' + esc(p.pitch) + '</span><span class="go">Get it on Gumroad &rarr;</span></a>').join('') +
     '</div>' + (HUB ? '<p class="note">All free tools and products in one place: <a id="hub-link" href="' + esc(HUB) + '" rel="noopener" target="_blank">lipi hub</a>.</p>' : '') + '</section>';
 }
 function inlineCta(slug) {
+  if (KIT) return '<p class="upsell kit-upsell" id="cta-inline"><b>Measured it? Now ship it safely.</b> <a class="kit-link" href="' + esc(kitUtm('inline_' + (slug || 'home'))) + '" rel="noopener" target="_blank" data-product="' + esc(KIT.id) + '">' + esc(KIT.name) + '</a> - ' + esc(KIT.pitch) + ' <span class="price">' + esc(KIT.price) + '</span> <a class="kit-btn" href="' + esc(kitUtm('inline_btn_' + (slug || 'home'))) + '" rel="noopener" target="_blank" data-product="' + esc(KIT.id) + '">Get the kit &rarr;</a></p>';
   const p = PRODUCTS[0]; if (!p) return '';
   return '<p class="upsell" id="cta-inline">Next step after the audit: <a href="' + esc(utm(p.url, 'inline_' + (slug || 'home'))) + '" rel="noopener" target="_blank" data-product="' + esc(p.id) + '">' + esc(p.name) + '</a> - ' + esc(p.pitch) + ' (' + esc(p.price) + ')</p>';
 }

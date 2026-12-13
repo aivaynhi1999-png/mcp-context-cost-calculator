@@ -33,5 +33,12 @@
       "url": "https://aivaynhi.gumroad.com/l/qevkk",
       "pitch": "Editable 28-slide AI workshop kit for HR, trainers & SMEs."
     }
-  ]
+  ],
+  "featuredProduct": {
+    "id": "mcp-ship-safe-kit",
+    "name": "MCP Ship-Safe Kit v1.0",
+    "price": "$19 Standard / $29 Team",
+    "url": "https://aivaynhi.gumroad.com/l/mcp-ship-safe-kit",
+    "pitch": "Secure dual-era MCP server starter (2026-07-28 revision), a security audit CLI and a 49-check pre-ship checklist."
+  }
 }

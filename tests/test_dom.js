@@ -46,6 +46,7 @@ const b64u = (s) => Buffer.from(s, 'utf8').toString('base64').replace(/\+/g, '-'
     t('token budget guide: default calc matches the worked example ($1,361/month, 11.34% ctx)', () => { near(Number(raw(bg, 'o-tokens')), 22680); near(Number(raw(bg, 'o-ctx')), 11.34); assert.strictEqual(text(bg, 'o-month'), '$1,361'); assert.ok(/1,360\.80/.test(bg)); });
     const src = await dump(base + '/pricing-sources/');
     t('pricing-sources renders 11 rows; 404 page exists', () => { assert.strictEqual((src.match(/official page<\/a>/g) || []).length, 11); assert.ok(fs.existsSync(path.join(d, '404.html'))); });
+    t('Ship-Safe Kit CTA rendered in Chrome on home + pricing-sources', () => { assert.ok(/id="kit-cta"/.test(home) && /mcp-ship-safe-kit\?utm_source=mcp-context-cost-calculator/.test(home)); assert.ok(/id="kit-cta"/.test(src) && !/id="cta-inline"/.test(src)); });
   } finally { srv.close(); }
   console.log(n + ' DOM tests passed' + (process.exitCode ? ' (WITH FAILURES)' : ''));
 })().catch((e) => { console.error('DOM TEST CRASH', e.message); process.exit(1); });
