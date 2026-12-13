@@ -8,6 +8,22 @@ const AFF = process.env.AFFILIATE_URL !== undefined ? process.env.AFFILIATE_URL 
 const AFF_LABEL = process.env.AFFILIATE_LABEL || cfg.affiliateLabel || 'Recommended tool';
 const DIST = process.env.DIST_DIR || path.join(ROOT, 'dist');
 const NAME = 'MCP Context Cost Calculator';
+// Own digital products (Gumroad) + bio link hub. URLs are verified live and validated here; no affiliate/exchange links.
+const GUM_RE = /^https:\/\/aivaynhi\.gumroad\.com\/l\/[a-z0-9]+$/;
+const PRODUCTS = (cfg.products || []).filter((p) => p && GUM_RE.test(p.url));
+const HUB = /^https:\/\/[^\s"'<>]+\/$/.test(cfg.hubUrl || '') ? cfg.hubUrl : '';
+const utm = (u, campaign) => u + '?utm_source=mcp_calc&utm_medium=cta&utm_campaign=' + campaign;
+function productsHtml(slug) {
+  if (!PRODUCTS.length) return '';
+  const camp = 'footer_' + (slug || 'home');
+  return '<section class="card prods" id="gumroad-cta"><h2>Ready-made AI kits from the maker of this tool</h2><p class="note">Our own digital products on Gumroad - instant download, no subscription.</p><div class="pgrid">' +
+    PRODUCTS.map((p) => '<a class="prod" href="' + esc(utm(p.url, camp)) + '" rel="noopener" target="_blank" data-product="' + esc(p.id) + '"><b>' + esc(p.name) + '</b><span class="price">' + esc(p.price) + '</span><span>' + esc(p.pitch) + '</span><span class="go">Get it on Gumroad &rarr;</span></a>').join('') +
+    '</div>' + (HUB ? '<p class="note">All free tools and products in one place: <a id="hub-link" href="' + esc(HUB) + '" rel="noopener" target="_blank">lipi hub</a>.</p>' : '') + '</section>';
+}
+function inlineCta(slug) {
+  const p = PRODUCTS[0]; if (!p) return '';
+  return '<p class="upsell" id="cta-inline">Next step after the audit: <a href="' + esc(utm(p.url, 'inline_' + (slug || 'home'))) + '" rel="noopener" target="_blank" data-product="' + esc(p.id) + '">' + esc(p.name) + '</a> - ' + esc(p.pitch) + ' (' + esc(p.price) + ')</p>';
+}
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const SD = 'Serverdex, "The MCP context tax" (data as of Dec 12, 2026): median answering MCP server has ~9 tools and ~4,540 tokens of tool definitions; p90 ~12k; heaviest ~249k.';
 const COMMON_FAQ = [
@@ -63,7 +79,28 @@ const PAGES = [
     desc: 'See how much prompt caching saves on MCP tool definitions per month at your cache-hit rate on GPT, Claude and Gemini, using official cached-input prices.',
     lead: 'Set the cache-hit rate you observe. The "saved by cache" figure compares it with paying full input price on every turn.',
     body: ['<h2>What this does not include</h2><p>Cache write premiums (Anthropic, and Google from Jan 12, 2027) and storage fees are not modeled. With very low traffic, writes can outweigh hits; check the official pages.</p>'],
-    faq: [], defaults: { hit: 80 } }
+    faq: [], defaults: { hit: 80 } },
+  { slug: 'mcp-server-optimization-checklist', title: 'MCP Server Optimization Checklist - cut tool tokens before you ship', h1: 'MCP server optimization checklist',
+    desc: 'A practical checklist to make MCP servers lighter for AI agents: fewer tools, shorter descriptions, clean JSON Schemas, valid names and cache-friendly tool lists - with a token counter to verify.',
+    lead: 'Run through this checklist before you publish or enable an MCP server, then paste its tools/list output below to see the token weight of every tool.',
+    body: ['<h2>The checklist</h2><ol><li><b>Count the tools.</b> Every enabled tool is sent to the model on each turn. Expose only what the typical task needs and move rarely used tools to a separate server.</li><li><b>Measure, do not guess.</b> Paste your <code>tools/list</code> response in paste mode and sort by estimated tokens; trim the heaviest tools first.</li><li><b>Keep descriptions short and specific.</b> Say what the tool does and when to use it. Move long examples and documentation out of the description (the linter flags descriptions over 1,024 characters).</li><li><b>Flatten schemas.</b> Deeply nested objects and long property lists add tokens on every turn. The linter flags nesting deeper than 8 levels and more than 30 properties in total.</li><li><b>Use valid, unique names.</b> Most model APIs accept tool names matching <code>^[a-zA-Z0-9_-]{1,64}$</code>; duplicates confuse the model and some clients.</li><li><b>Always ship an inputSchema.</b> Missing schemas lead to malformed calls and retries, which cost more than the schema itself.</li><li><b>Keep the tool list stable.</b> A tool block that does not change between turns can be served from the provider prompt cache at the cached-input price. Compare 0% and your real cache-hit rate in the calculator.</li><li><b>Re-check after every release.</b> Tool lists tend to grow. Share a link to your calculation with your team to track it over time.</li></ol>',
+      '<h2>Why it matters</h2><p>' + esc(SD) + ' At those sizes the tool block alone can take a noticeable share of the context window and of the monthly input bill, before any user message is sent.</p>'],
+    faq: [['What is a good token budget for one MCP server?', 'There is no official limit. Use the median server from the Serverdex data (about 4,540 tokens of tool definitions) as a reference point and measure your own server against it in paste mode.']], defaults: { mode: 'paste' } },
+  { slug: 'ai-agent-token-budget-guide', title: 'AI Agent Token Budget Guide - plan context and cost per session', h1: 'AI agent token budget guide',
+    desc: 'How to plan an AI agent token budget: what fills the context window each turn, how tool definitions add up across turns and sessions, and how to price it on GPT, Claude and Gemini.',
+    lead: 'An agent pays for its tool definitions on every model turn. Budget them like any other fixed cost, then decide how much room is left for instructions, history and tool results.',
+    body: ['<h2>What fills the context on each turn</h2><ul><li><b>Tool definitions</b> - every enabled tool name, description and JSON Schema (this calculator).</li><li><b>System prompt and instructions.</b></li><li><b>Conversation history</b> - grows with every turn unless you summarize or truncate it.</li><li><b>Tool results</b> - file contents, search results and API responses returned to the model.</li></ul>',
+      '<h2>The budget formula</h2><p>Monthly tool-definition cost = tokens per turn x turns per session x sessions per day x days per month x blended input price. The blended price mixes the cached-input price (for cache hits) and the full input price (for misses).</p>',
+      '<h2>Worked example (the calculator default)</h2><p>5 servers x 9 tools x 504 tokens = 22,680 tokens of tool definitions per turn, which is 11.34% of a 200,000-token context window. On Claude Sonnet 5.5 at $2 per 1M input tokens with no cache hits, 20 turns x 50 sessions x 30 days = 30,000 turns per month, so the tool block alone costs about $1,360.80 per month. Raise the cache-hit rate or trim tools to see the saving.</p>',
+      '<h2>Setting a budget</h2><p>Pick a ceiling for the tool block as a share of the context window and a monthly dollar cap, then check every new server against both before enabling it.</p>'],
+    faq: [['Does this include the system prompt and history?', 'No. The calculator prices tool definitions only. Add your system prompt and typical history size separately when you plan the full context budget.']], defaults: {} },
+  { slug: 'mcp-vs-function-calling-tokens', title: 'MCP vs Function Calling Tokens - what each costs per turn', h1: 'MCP vs function calling: token cost',
+    desc: 'Do MCP tools cost more tokens than native function calling? How MCP clients pass tool definitions to the model, where the real difference comes from, and how to measure it.',
+    lead: 'For the model, an MCP tool and a native function are both tool definitions in the request. The cost difference comes from how many tools you load and how the client wraps them.',
+    body: ['<h2>How MCP tools reach the model</h2><p>An MCP client asks each server for its tools with <code>tools/list</code> and passes the returned names, descriptions and input schemas to the model as tool definitions. With native function calling you write those definitions into the API request yourself. For the same name, description and schema, the token weight is roughly the same.</p>',
+      '<h2>Where the difference comes from</h2><ul><li><b>Tool count.</b> MCP makes it easy to enable many servers at once, and every tool of every enabled server is sent each turn. With native function calling you usually send only the functions that request needs.</li><li><b>Description style.</b> Third-party servers often ship long descriptions written for humans; hand-written functions tend to be shorter.</li><li><b>Client wrapping.</b> Each client adds its own formatting around tools, which this estimate does not include. Calibrate the characters-per-token ratio against your provider token counter.</li></ul>',
+      '<h2>How to compare for your stack</h2><p>Paste the <code>tools/list</code> output of your MCP servers, note the tokens per turn, then paste the equivalent hand-written function list in the same format. The difference per turn multiplied by your monthly turns is the real cost gap.</p>'],
+    faq: [['Is MCP always more expensive?', 'No. Token cost depends on the definitions sent, not on the protocol. A small, well-described MCP server can be cheaper than a large hand-written function list.']], defaults: { mode: 'paste' } }
 ];
 function calcHtml(p) {
   return '<form id="calc" class="grid" autocomplete="off">' +
@@ -86,7 +123,7 @@ function calcHtml(p) {
   '<div class="kpi"><span>Tools</span><b id="o-tools">-</b></div><div class="kpi"><span>Schema issues</span><b id="o-issues">-</b></div></div>' +
   '<div class="bar" title="share of context window"><i id="ctx-bar"></i></div><div class="note" id="o-trim-names"></div>' +
   '<button type="button" id="copy-link">Copy share link</button><button type="button" class="sec" id="dl-csv">CSV</button><button type="button" class="sec" id="dl-json">JSON</button><div id="copy-done" class="note"></div>' +
-  affHtml() + '</div></form>' +
+  inlineCta(p.slug) + affHtml() + '</div></form>' +
   '<div class="card" style="margin-top:16px"><table><thead><tr><th>Tool</th><th>Est. tokens</th><th>Desc.</th><th>Schema</th><th>Props</th><th>Issues</th></tr></thead><tbody id="tool-rows"></tbody></table><p class="note">Tool table fills in paste mode. Estimates only - see FAQ.</p></div>';
 }
 function affHtml() { return /^https:\/\/[^\s"'<>]+$/.test(AFF || '') ? '<div><a class="ad" id="aff" href="' + esc(AFF) + '" rel="sponsored noopener" target="_blank"><small>Ad</small>' + esc(AFF_LABEL) + '</a></div>' : ''; }
@@ -114,14 +151,14 @@ function build() {
     const depth = p.slug ? 1 : 0; const faq = p.faq.concat(COMMON_FAQ); const url = SITE + '/' + (p.slug ? p.slug + '/' : '');
     const ld = [{ '@context': 'https://schema.org', '@type': 'WebApplication', name: p.h1, url, applicationCategory: 'DeveloperApplication', operatingSystem: 'Any', browserRequirements: 'Requires JavaScript', description: p.desc, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } },
       { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }];
-    const main = '<h1>' + esc(p.h1) + '</h1><p class="lead">' + esc(p.lead) + '</p>' + calcHtml(p) + '<article>' + p.body.join('') + faqHtml(faq) + '</article>';
+    const main = '<h1>' + esc(p.h1) + '</h1><p class="lead">' + esc(p.lead) + '</p>' + calcHtml(p) + '<article>' + p.body.join('') + faqHtml(faq) + '</article>' + productsHtml(p.slug);
     write((p.slug ? p.slug + '/' : '') + 'index.html', shell({ slug: p.slug, depth, title: p.title, desc: p.desc, ld, main, defaults: p.defaults, scripts: true })); urls.push(url);
   }
   const rows = C.MODELS.map((m) => '<tr><td>' + esc(m.vendor) + '</td><td>' + esc(m.label) + '</td><td>$' + m.input + '</td><td>$' + m.cached + '</td><td><a href="' + esc(m.src) + '" rel="nofollow noopener">official page</a></td></tr>').join('');
   const sdesc = 'Official per-1M-token input and cached-input prices used by the MCP Context Cost Calculator, with source links and verification date ' + C.VERIFIED + '.';
   write('pricing-sources/index.html', shell({ slug: 'pricing-sources', depth: 1, title: 'Model price sources - MCP Context Cost Calculator', desc: sdesc,
     ld: [{ '@context': 'https://schema.org', '@type': 'WebPage', name: 'Model price sources', url: SITE + '/pricing-sources/', description: sdesc }],
-    main: '<h1>Model price sources</h1><p class="lead">Verified ' + C.VERIFIED + '. USD per 1M tokens, standard tier. Always confirm on the vendor page before budgeting.</p><div class="card"><table><thead><tr><th>Vendor</th><th>Model</th><th>Input</th><th>Cached input / cache hit</th><th>Source</th></tr></thead><tbody>' + rows + '</tbody></table></div><p class="note">Quick-mode default: ' + esc(SD) + ' Source: <a href="https://serverdex.io/articles/mcp-context-tax" rel="nofollow noopener">serverdex.io</a>.</p>' }));
+    main: '<h1>Model price sources</h1><p class="lead">Verified ' + C.VERIFIED + '. USD per 1M tokens, standard tier. Always confirm on the vendor page before budgeting.</p><div class="card"><table><thead><tr><th>Vendor</th><th>Model</th><th>Input</th><th>Cached input / cache hit</th><th>Source</th></tr></thead><tbody>' + rows + '</tbody></table></div><p class="note">Quick-mode default: ' + esc(SD) + ' Source: <a href="https://serverdex.io/articles/mcp-context-tax" rel="nofollow noopener">serverdex.io</a>.</p>' + productsHtml('pricing-sources') }));
   urls.push(SITE + '/pricing-sources/');
   write('404.html', shell({ slug: '', depth: 0, title: 'Page not found - ' + NAME, desc: 'Page not found.', ld: [], main: '<h1>Page not found</h1><p><a href="' + SITE + '/">Open the MCP Context Cost Calculator</a></p>' }).replace(/href="\.\//g, 'href="' + SITE + '/'));
   const today = new Date().toISOString().slice(0, 10);

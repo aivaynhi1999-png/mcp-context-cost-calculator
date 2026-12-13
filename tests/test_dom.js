@@ -39,6 +39,11 @@ const b64u = (s) => Buffer.from(s, 'utf8').toString('base64').replace(/\+/g, '-'
     t('Claude page preset: Sonnet 5.5, 70% cache hit', () => { const c = C.costModel({ defTokens: 22680, inp: 2, cached: 0.1, hit: 70, turns: 20, sessions: 50, days: 30, ctx: 200000 }); near(Number(raw(cl, 'o-month')), c.perMonth); assert.ok(/<option value="claude-sonnet-5.5" selected/.test(cl) || /data-defaults="[^"]*claude-sonnet-5.5/.test(cl)); });
     const gm = await dump(base + '/gemini-function-declarations-cost/');
     t('Gemini page preset: Neon $3/$0.15, 1M ctx', () => { const c = C.costModel({ defTokens: 22680, inp: 3, cached: 0.15, hit: 50, turns: 20, sessions: 50, days: 30, ctx: 1000000 }); near(Number(raw(gm, 'o-month')), c.perMonth); near(Number(raw(gm, 'o-ctx')), 2.268); });
+    const ck = await dump(base + '/mcp-server-optimization-checklist/');
+    t('new SEO page (checklist) boots in Chrome at subpath with Gumroad CTA + hub link rendered', () => { assert.ok(/data-ready="1"/.test(ck)); assert.ok(/<h1>MCP server optimization checklist<\/h1>/.test(ck));
+      assert.strictEqual((ck.match(/class="prod"/g) || []).length, 4); assert.ok(/id="hub-link"/.test(ck) && /id="cta-inline"/.test(ck)); });
+    const bg = await dump(base + '/ai-agent-token-budget-guide/');
+    t('token budget guide: default calc matches the worked example ($1,361/month, 11.34% ctx)', () => { near(Number(raw(bg, 'o-tokens')), 22680); near(Number(raw(bg, 'o-ctx')), 11.34); assert.strictEqual(text(bg, 'o-month'), '$1,361'); assert.ok(/1,360\.80/.test(bg)); });
     const src = await dump(base + '/pricing-sources/');
     t('pricing-sources renders 11 rows; 404 page exists', () => { assert.strictEqual((src.match(/official page<\/a>/g) || []).length, 11); assert.ok(fs.existsSync(path.join(d, '404.html'))); });
   } finally { srv.close(); }
