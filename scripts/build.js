@@ -153,7 +153,7 @@ function shell(o) {
   return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
   '<title>' + esc(o.title) + '</title><meta name="description" content="' + esc(o.desc) + '"><link rel="canonical" href="' + url + '">' +
   '<meta property="og:type" content="website"><meta property="og:title" content="' + esc(o.title) + '"><meta property="og:description" content="' + esc(o.desc) + '"><meta property="og:url" content="' + url + '">' +
-  '<meta name="twitter:card" content="summary"><link rel="stylesheet" href="' + r + 'assets/style.css">' + ld + '</head>' +
+  '<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 32 32\'%3E%3Crect width=\'32\' height=\'32\' rx=\'7\' fill=\'%236ee7b7\'/%3E%3C/svg%3E"><meta name="twitter:card" content="summary"><link rel="stylesheet" href="' + r + 'assets/style.css">' + ld + '</head>' +
   '<body' + (o.defaults ? ' data-defaults="' + esc(JSON.stringify(o.defaults)) + '"' : '') + '>' + nav(o.depth) + '<main>' + o.main + '</main>' +
   '<footer><p>Free, runs in your browser. No cookies, no account, no data sent anywhere. Prices verified ' + C.VERIFIED + ' from official vendor pages - <a href="' + r + 'pricing-sources/">sources</a>. Not affiliated with Anthropic, OpenAI or Google.</p><p class="note pioneer-note">Pioneers: DM <a href="https://x.com/lipiDaiViet" rel="noopener">@lipiDaiViet</a> for community pricing</p></footer>' +
   (o.scripts ? '<script src="' + r + 'assets/core.js"><\/script><script src="' + r + 'assets/app.js"><\/script>' : '') + '</body></html>\n';
