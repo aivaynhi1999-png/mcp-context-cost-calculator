@@ -146,7 +146,7 @@ function shell(o) {
   '<meta property="og:type" content="website"><meta property="og:title" content="' + esc(o.title) + '"><meta property="og:description" content="' + esc(o.desc) + '"><meta property="og:url" content="' + url + '">' +
   '<meta name="twitter:card" content="summary"><link rel="stylesheet" href="' + r + 'assets/style.css">' + ld + '</head>' +
   '<body' + (o.defaults ? ' data-defaults="' + esc(JSON.stringify(o.defaults)) + '"' : '') + '>' + nav(o.depth) + '<main>' + o.main + '</main>' +
-  '<footer><p>Free, runs in your browser. No cookies, no account, no data sent anywhere. Prices verified ' + C.VERIFIED + ' from official vendor pages - <a href="' + r + 'pricing-sources/">sources</a>. Not affiliated with Anthropic, OpenAI or Google.</p></footer>' +
+  '<footer><p>Free, runs in your browser. No cookies, no account, no data sent anywhere. Prices verified ' + C.VERIFIED + ' from official vendor pages - <a href="' + r + 'pricing-sources/">sources</a>. Not affiliated with Anthropic, OpenAI or Google.</p><p class="note pioneer-note">Pioneers: DM <a href="https://x.com/lipiDaiViet" rel="noopener">@lipiDaiViet</a> for community pricing</p></footer>' +
   (o.scripts ? '<script src="' + r + 'assets/core.js"><\/script><script src="' + r + 'assets/app.js"><\/script>' : '') + '</body></html>\n';
 }
 function faqHtml(f) { return '<h2>FAQ</h2>' + f.map(([q, a]) => '<details><summary>' + esc(q) + '</summary><p>' + esc(a) + '</p></details>').join(''); }
