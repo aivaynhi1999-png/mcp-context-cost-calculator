@@ -37,6 +37,8 @@ const b64u = (s) => Buffer.from(s, 'utf8').toString('base64').replace(/\+/g, '-'
     t('invalid shared JSON shows an error, page still works', () => { assert.ok(/data-ready="1"/.test(badHash)); assert.ok(/Invalid JSON/.test(text(badHash, 'paste-error') || '')); });
     const cl = await dump(base + '/claude-mcp-context-cost/');
     t('Claude page preset: Sonnet 5.5, 70% cache hit', () => { const c = C.costModel({ defTokens: 22680, inp: 2, cached: 0.1, hit: 70, turns: 20, sessions: 50, days: 30, ctx: 200000 }); near(Number(raw(cl, 'o-month')), c.perMonth); assert.ok(/<option value="claude-sonnet-5.5" selected/.test(cl) || /data-defaults="[^"]*claude-sonnet-5.5/.test(cl)); });
+    const cc = await dump(base + '/claude-code-mcp-context-usage/');
+    t('Claude Code page: boots in Chrome, Sonnet 5.5 preset, Ship-Safe Kit inline CTA', () => { assert.ok(/data-ready="1"/.test(cc)); assert.ok(/<h1>Claude Code MCP context usage<\/h1>/.test(cc)); const c = C.costModel({ defTokens: 22680, inp: 2, cached: 0.1, hit: 70, turns: 20, sessions: 50, days: 30, ctx: 200000 }); near(Number(raw(cc, 'o-month')), c.perMonth); assert.ok(/utm_content=inline_claude-code-mcp-context-usage/.test(cc)); });
     const gm = await dump(base + '/gemini-function-declarations-cost/');
     t('Gemini page preset: Neon $3/$0.15, 1M ctx', () => { const c = C.costModel({ defTokens: 22680, inp: 3, cached: 0.15, hit: 50, turns: 20, sessions: 50, days: 30, ctx: 1000000 }); near(Number(raw(gm, 'o-month')), c.perMonth); near(Number(raw(gm, 'o-ctx')), 2.268); });
     const ck = await dump(base + '/mcp-server-optimization-checklist/');
