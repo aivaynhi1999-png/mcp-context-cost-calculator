@@ -35,4 +35,8 @@ t('toQuery -> parseQuery round-trip', () => { const s = C.sanitize({ mode: 'past
 t('toCSV escapes quotes/commas and neutralizes formula injection', () => { const csv = C.toCSV([{ idx: 1, name: '=HYPERLINK("x")', tokens: 5, descTokens: 1, schemaTokens: 2, props: 0, depth: 0, issues: ['a, b'] }]);
   assert.ok(csv.indexOf('"\'=HYPERLINK(""x"")"') > 0); assert.ok(csv.indexOf('"a, b"') > 0); assert.strictEqual(csv.split('\n')[0], '#,tool,est_tokens,description_tokens,schema_tokens,properties,schema_depth,issues'); });
 t('fmtUsd formatting', () => { assert.strictEqual(C.fmtUsd(0), '$0.00'); assert.strictEqual(C.fmtUsd(0.04536), '$0.05'); assert.strictEqual(C.fmtUsd(0.001234), '$0.00123'); assert.strictEqual(C.fmtUsd(1360.8), '$1,361'); });
+t('toolLimits: boundaries 128/40 and per-server, bad input -> 0', () => { const st = (a, b) => C.toolLimits(a, b).reduce((o, x) => (o[x.id] = x.status, o), {});
+  assert.deepStrictEqual(st(128, 128), { vscode: 'ok', cursor40: 'warn', cursor128: 'ok', claudecode: 'ok' }); assert.deepStrictEqual(st(129, 129), { vscode: 'over', cursor40: 'warn', cursor128: 'over', claudecode: 'ok' });
+  assert.deepStrictEqual(st(40, 10), { vscode: 'ok', cursor40: 'ok', cursor128: 'ok', claudecode: 'ok' }); assert.strictEqual(st(41, 10).cursor40, 'warn');
+  assert.deepStrictEqual(st('abc', -5), { vscode: 'ok', cursor40: 'ok', cursor128: 'ok', claudecode: 'ok' }); assert.ok(/Over by 22/.test(C.toolLimits(150, 25)[0].msg)); assert.strictEqual(C.LIMITS_CHECKED, '2026-12-15'); });
 console.log(n + ' core tests passed' + (process.exitCode ? ' (WITH FAILURES)' : ''));

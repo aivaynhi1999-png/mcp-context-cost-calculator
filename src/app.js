@@ -53,6 +53,18 @@
     out('o-month', c.perMonth, C.fmtUsd(c.perMonth));
     out('o-mtok', c.monthlyTokens, C.fmtInt(c.monthlyTokens));
     out('o-cache', c.cacheSavingMonth, C.fmtUsd(c.cacheSavingMonth));
+    var lim = $('limit-rows');
+    if (lim) {
+      var total = (state.mode === 'paste' && analysis) ? analysis.toolCount : Math.round(state.servers * state.tools);
+      var per = (state.mode === 'paste' && analysis) ? analysis.toolCount : Math.round(state.tools);
+      var L = C.toolLimits(total, per), worst = 'ok'; lim.textContent = '';
+      L.forEach(function (x) { var tr = document.createElement('tr'); tr.setAttribute('data-id', x.id); tr.setAttribute('data-status', x.status);
+        if (x.status === 'over') worst = 'over'; else if (x.status === 'warn' && worst === 'ok') worst = 'warn';
+        [x.client, x.limit ? C.fmtInt(x.count) + ' / ' + x.limit + ' (' + x.scope + ')' : C.fmtInt(x.count) + ' (' + x.scope + ')', x.status === 'over' ? 'OVER' : x.status === 'warn' ? 'WARNING' : 'OK', x.msg].forEach(function (v, i) {
+          var td = document.createElement('td'); td.textContent = v; if (i === 2 && x.status !== 'ok') td.className = 'warn'; tr.appendChild(td); });
+        lim.appendChild(tr); });
+      out('o-limit', worst, worst === 'over' ? 'Over a client limit' : worst === 'warn' ? 'Warning in Cursor' : 'Within all limits');
+    }
     var bar = $('ctx-bar'); if (bar) bar.style.width = Math.min(100, c.ctxPct).toFixed(2) + '%';
     if (analysis && state.mode === 'paste') {
       var t = C.trimSavings(analysis.rows, 3, { inp: state.inp, cached: state.cached, hit: state.hit, turns: state.turns, sessions: state.sessions, days: state.days, ctx: state.ctx });

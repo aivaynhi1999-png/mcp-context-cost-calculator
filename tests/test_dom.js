@@ -46,6 +46,16 @@ const b64u = (s) => Buffer.from(s, 'utf8').toString('base64').replace(/\+/g, '-'
       assert.strictEqual((ck.match(/class="prod"/g) || []).length, 4); assert.ok(/id="hub-link"/.test(ck) && /id="cta-inline"/.test(ck)); });
     const bg = await dump(base + '/ai-agent-token-budget-guide/');
     t('token budget guide: default calc matches the worked example ($1,361/month, 11.34% ctx)', () => { near(Number(raw(bg, 'o-tokens')), 22680); near(Number(raw(bg, 'o-ctx')), 11.34); assert.strictEqual(text(bg, 'o-month'), '$1,361'); assert.ok(/1,360\.80/.test(bg)); });
+    const tl = await dump(base + '/mcp-tool-limit/');
+    t('tool-limit page in Chrome: 6x25 = 150 tools -> VS Code OVER, Cursor WARNING, per-server OK; cost = core', () => { assert.ok(/data-ready="1"/.test(tl));
+      assert.ok(/data-id="vscode" data-status="over"/.test(tl) && /data-id="cursor40" data-status="warn"/.test(tl) && /data-id="cursor128" data-status="ok"/.test(tl) && /data-id="claudecode" data-status="ok"/.test(tl));
+      assert.strictEqual(raw(tl, 'o-limit'), 'over'); near(Number(raw(tl, 'o-tokens')), 75600); assert.ok(/150 \/ 128 \(per chat request\)/.test(tl));
+      const c = C.costModel({ defTokens: 75600, inp: 2, cached: 0.1, hit: 0, turns: 20, sessions: 50, days: 30, ctx: 200000 }); near(Number(raw(tl, 'o-month')), c.perMonth); assert.ok(/utm_content=inline_mcp-tool-limit/.test(tl)); });
+    const tl2 = await dump(base + '/mcp-tool-limit/?servers=3&tools=10');
+    t('tool-limit page: 3x10 = 30 tools -> within all limits', () => { assert.strictEqual(raw(tl2, 'o-limit'), 'ok'); assert.ok(!/data-status="(over|warn)"/.test(tl2)); });
+    const tl3 = await dump(base + '/mcp-tool-limit/?servers=1&tools=167');
+    t('tool-limit page: one 167-tool server -> per-server 128 OVER too', () => { assert.ok(/data-id="cursor128" data-status="over"/.test(tl3) && /data-id="vscode" data-status="over"/.test(tl3)); });
+    t('limit panel absent on home', () => { assert.ok(!/id="limit-check"/.test(home)); });
     const src = await dump(base + '/pricing-sources/');
     t('pricing-sources renders 11 rows; 404 page exists', () => { assert.strictEqual((src.match(/official page<\/a>/g) || []).length, 11); assert.ok(fs.existsSync(path.join(d, '404.html'))); });
     t('Ship-Safe Kit CTA rendered in Chrome on home + pricing-sources', () => { assert.ok(/id="kit-cta"/.test(home) && /mcp-ship-safe-kit\?utm_source=mcp-context-cost-calculator/.test(home)); assert.ok(/id="kit-cta"/.test(src) && !/id="cta-inline"/.test(src)); });

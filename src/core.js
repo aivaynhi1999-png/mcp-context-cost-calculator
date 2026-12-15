@@ -116,8 +116,23 @@
   function fmtUsd(n) { if (!isFinite(n)) return '$0'; var a = Math.abs(n);
     if (a === 0) return '$0.00'; if (a < 0.01) return '$' + n.toPrecision(3); if (a < 100) return '$' + n.toFixed(2);
     return '$' + Math.round(n).toLocaleString('en-US'); }
+  // Client tool-count limits (sources on /mcp-tool-limit/, checked 2026-12-15). total = enabled tools; perServer = largest single server.
+  var LIMITS_CHECKED = '2026-12-15';
+  function toolLimits(total, perServer) {
+    total = Math.round(num(total, 0, 1e7, 0)); perServer = Math.round(num(perServer, 0, 1e7, 0));
+    return [
+      { id: 'vscode', client: 'VS Code (Copilot Chat)', limit: 128, scope: 'per chat request', count: total, status: total > 128 ? 'over' : 'ok',
+        msg: total > 128 ? 'Over by ' + (total - 128) + ': "Cannot have more than 128 tools per request". Deselect tools or servers in Configure Tools.' : (128 - total) + ' tools of headroom.' },
+      { id: 'cursor40', client: 'Cursor (total-tools warning)', limit: 40, scope: 'all enabled servers', count: total, status: total > 40 ? 'warn' : 'ok',
+        msg: total > 40 ? 'Above 40: Cursor has shown "Exceeding total tools limit"; older builds sent only the first 40 tools. Toggle servers off per task.' : 'Under the 40-tool planning number.' },
+      { id: 'cursor128', client: 'Cursor IDE agent (per server)', limit: 128, scope: 'per MCP server', count: perServer, status: perServer > 128 ? 'over' : 'ok',
+        msg: perServer > 128 ? 'Tools after #128 of one server may fail with "tool not found" (bug reported Dec 14, 2026). Split the server or use the Agents Window.' : 'No server above 128 tools.' },
+      { id: 'claudecode', client: 'Claude Code', limit: 0, scope: 'no fixed cap', count: total, status: 'ok',
+        msg: 'No fixed tool cap; tool search defers definitions, so the context window is the practical limit.' }
+    ];
+  }
   function fmtInt(n) { return Math.round(n).toLocaleString('en-US'); }
   return { VERIFIED: VERIFIED, SRC: SRC, MODELS: MODELS, DEFAULT_STATE: DEFAULT_STATE, num: num, findModel: findModel, estimateTokens: estimateTokens,
     parseTools: parseTools, analyzeTools: analyzeTools, quickTokens: quickTokens, costModel: costModel, trimSavings: trimSavings,
-    sanitize: sanitize, parseQuery: parseQuery, toQuery: toQuery, toCSV: toCSV, csvCell: csvCell, fmtUsd: fmtUsd, fmtInt: fmtInt };
+    sanitize: sanitize, parseQuery: parseQuery, toQuery: toQuery, toCSV: toCSV, csvCell: csvCell, fmtUsd: fmtUsd, fmtInt: fmtInt, toolLimits: toolLimits, LIMITS_CHECKED: LIMITS_CHECKED };
 });
