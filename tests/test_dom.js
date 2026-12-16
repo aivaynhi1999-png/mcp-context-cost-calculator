@@ -56,6 +56,9 @@ const b64u = (s) => Buffer.from(s, 'utf8').toString('base64').replace(/\+/g, '-'
     const tl3 = await dump(base + '/mcp-tool-limit/?servers=1&tools=167');
     t('tool-limit page: one 167-tool server -> per-server 128 OVER too', () => { assert.ok(/data-id="cursor128" data-status="over"/.test(tl3) && /data-id="vscode" data-status="over"/.test(tl3)); });
     t('limit panel absent on home', () => { assert.ok(!/id="limit-check"/.test(home)); });
+    const gh = await dump(base + '/github-mcp-server-token-cost/');
+    t('GitHub MCP page in Chrome: preset 1x52x583 = 30,316 tokens (PR #1159 default size), cost = core, Ship-Safe Kit inline CTA', () => { assert.ok(/data-ready="1"/.test(gh)); assert.ok(/<h1>GitHub MCP server token cost<\/h1>/.test(gh)); near(Number(raw(gh, 'o-tokens')), 30316);
+      const c = C.costModel({ defTokens: 30316, inp: 2, cached: 0.1, hit: 0, turns: 20, sessions: 50, days: 30, ctx: 200000 }); near(Number(raw(gh, 'o-month')), c.perMonth); assert.ok(/utm_content=inline_github-mcp-server-token-cost/.test(gh) && /utm_content=footer_github-mcp-server-token-cost/.test(gh)); });
     const src = await dump(base + '/pricing-sources/');
     t('pricing-sources renders 11 rows; 404 page exists', () => { assert.strictEqual((src.match(/official page<\/a>/g) || []).length, 11); assert.ok(fs.existsSync(path.join(d, '404.html'))); });
     t('Ship-Safe Kit CTA rendered in Chrome on home + pricing-sources', () => { assert.ok(/id="kit-cta"/.test(home) && /mcp-ship-safe-kit\?utm_source=mcp-context-cost-calculator/.test(home)); assert.ok(/id="kit-cta"/.test(src) && !/id="cta-inline"/.test(src)); });

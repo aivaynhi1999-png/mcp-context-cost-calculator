@@ -39,4 +39,5 @@ t('toolLimits: boundaries 128/40 and per-server, bad input -> 0', () => { const 
   assert.deepStrictEqual(st(128, 128), { vscode: 'ok', cursor40: 'warn', cursor128: 'ok', claudecode: 'ok' }); assert.deepStrictEqual(st(129, 129), { vscode: 'over', cursor40: 'warn', cursor128: 'over', claudecode: 'ok' });
   assert.deepStrictEqual(st(40, 10), { vscode: 'ok', cursor40: 'ok', cursor128: 'ok', claudecode: 'ok' }); assert.strictEqual(st(41, 10).cursor40, 'warn');
   assert.deepStrictEqual(st('abc', -5), { vscode: 'ok', cursor40: 'ok', cursor128: 'ok', claudecode: 'ok' }); assert.ok(/Over by 22/.test(C.toolLimits(150, 25)[0].msg)); assert.strictEqual(C.LIMITS_CHECKED, '2026-12-15'); });
+t('GitHub MCP preset: 1 x 52 x 583 = 30,316 tokens (~30.3k, PR #1159 default toolsets)', () => { assert.strictEqual(C.quickTokens(1, 52, 583), 30316); assert.ok(Math.abs(30316 - 30300) / 30300 < 0.001); });
 console.log(n + ' core tests passed' + (process.exitCode ? ' (WITH FAILURES)' : ''));
